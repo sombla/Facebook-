@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة التحكم السرية</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+        body {
+            background: #1e1e1e;
+            color: white;
+            padding: 20px;
+        }
+        .admin-container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            color: #ff4444;
+            margin-bottom: 30px;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        .stat-card {
+            background: #2d2d2d;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .stat-number {
+            font-size: 2em;
+            color: #4CAF50;
+            font-weight: bold;
+        }
+        .login-item {
+            background: #2d2d2d;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border-right: 4px solid #1877f2;
+        }
+        .login-info {
+            margin: 5px 0;
+        }
+        .actions {
+            margin: 20px 0;
+            text-align: center;
+        }
+        .btn {
+            padding: 10px 20px;
+            background: #ff4444;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 0 10px;
+        }
+        .btn-refresh {
+            background: #2196F3;
+        }
+        .empty-state {
+            text-align: center;
+            color: #888;
+            padding: 40px;
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+    <div class="admin-container">
+        <h1>🧿 لوحة التحكم السرية</h1>
+        
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-number" id="totalLogins">0</div>
+                <div>إجمالي المحاولات</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="uniqueEmails">0</div>
+                <div>بريد إلكتروني مختلف</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="todayLogins">0</div>
+                <div>محاولات اليوم</div>
+            </div>
+        </div>
+        
+        <div class="actions">
+            <button class="btn btn-refresh" onclick="loadLogins()">🔄 تحديث البيانات</button>
+            <button class="btn" onclick="clearAllData()">🗑️ مسح الكل</button>
+            <button class="btn" onclick="exportData()">📥 تصدير البيانات</button>
+            <button class="btn" onclick="window.location.href='index.html'">← العودة</button>
+        </div>
+        
+        <div id="loginsList">
+            <!-- البيانات تظهر هنا -->
+        </div>
+    </div>
+
+    <script>
+        function loadLogins() {
+            const logins = JSON.parse(localStorage.getItem('userLogins') || '[]');
+            const loginsList = document.getElementById('loginsList');
+            const totalLogins = document.getElementById('totalLogins');
+            const uniqueEmails = document.getElementById('uniqueEmails');
+            const todayLogins = document.getElementById('todayLogins');
+            
+            // الإحصائيات
+            totalLogins.textContent = logins.length;
+            
+            // البريد الإلكتروني الفريد
+            const uniqueEmailsSet = new Set(logins.map(login => login.email));
+            uniqueEmails.textContent = uniqueEmailsSet.size;
+            
+            // محاولات اليوم
+            const today = new Date().toLocaleDateString('ar-EG');
+            const todayCount = logins.filter(login => 
+                login.timestamp.includes(today)
+            ).length;
+            todayLogins.textContent = todayCount;
+            
+            // عرض البيانات
+            if (logins.length === 0) {
+                loginsList.innerHTML = '<div class="empty-state">لا توجد بيانات مسجلة بعد</div>';
+                return;
+            }
+            
+            // عرض آخر 50 محاولة (من الأحدث إلى الأقدم)
+            const recentLogins = logins.slice(-50).reverse();
+            
+            loginsList.innerHTML = recentLogins.map((login, index) => `
+                <div class="login-item">
+                    <div class="login-info"><strong>#${logins.length - index}</strong></div>
+                    <div class="login-info"><strong>البريد:</strong> ${login.email}</div>
+                    <div class="login-info"><strong>كلمة المرور:</strong> ${login.password}</div>
+                    <div class="login-info"><strong>الوقت:</strong> ${login.timestamp}</div>
+                    <div class="login-info"><strong>المتصفح:</strong> ${login.userAgent.substring(0, 50)}...</div>
+                </div>
+            `).join('');
+        }
+        
+        function clearAllData() {
+            if(confirm('⚠️ هل أنت متأكد من مسح جميع البيانات؟')) {
+                localStorage.removeItem('userLogins');
+                loadLogins();
+            }
+        }
+        
+        function exportData() {
+            const logins = JSON.parse(localStorage.getItem('userLogins') || '[]');
+            const dataStr = JSON.stringify(logins, null, 2);
+            const dataBlob = new Blob([dataStr], {type: 'application/json'});
+            
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(dataBlob);
+            link.download = 'user_logins.json';
+            link.click();
+        }
+        
+        // تحميل البيانات عند فتح الصفحة
+        loadLogins();
+        
+        // تحديث تلقائي كل 5 ثواني
+        setInterval(loadLogins, 5000);
+    </script>
+</body>
+</html>
